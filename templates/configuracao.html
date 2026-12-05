@@ -4,6 +4,8 @@
     .ap-desafio-config input, .ap-desafio-config textarea, .ap-desafio-config select { width:100%; box-sizing:border-box; padding:6px; font:inherit; }
     .ap-desafio-config textarea { min-height:70px; font-family:monospace; }
     .ap-desafio-config small { color:#555; font-weight:normal; }
+    .ap-desafio-config button { margin-top:8px; padding:6px 12px; font:inherit; cursor:pointer; }
+    .ap-desafio-config pre { background:#f4f7f9; padding:8px; white-space:pre-wrap; }
   </style>
   <h3>Desafio de Programação: configuração</h3>
 
@@ -15,23 +17,44 @@
 
   <label for="linguagem">Linguagem</label>
   <select id="linguagem" name="linguagem">
-    <option value="javascript" selected>JavaScript</option>
-    <option value="python">Python</option>
+    <option value="python" selected>Python</option>
+    <option value="javascript">JavaScript</option>
   </select>
 
   <label for="nome_funcao">Nome da função a implementar</label>
   <input id="nome_funcao" name="nome_funcao" type="text" value="somaPares">
 
   <label for="codigo_inicial">Código inicial</label>
-  <textarea id="codigo_inicial" name="codigo_inicial">function somaPares(lista) {
-  // escreva aqui o seu código
-}</textarea>
+  <textarea id="codigo_inicial" name="codigo_inicial">def somaPares(lista):
+    # escreva aqui o seu código
+    pass</textarea>
 
   <label for="testes_publicos">Testes públicos <small>(JSON: descricao, argumentos, esperado)</small></label>
   <textarea id="testes_publicos" name="testes_publicos">[{"descricao": "lista mista", "argumentos": [[1, 2, 3, 4]], "esperado": 6}, {"descricao": "lista vazia", "argumentos": [[]], "esperado": 0}]</textarea>
 
   <label for="testes_ocultos">Testes ocultos <small>(JSON, não mostrados ao aluno)</small></label>
   <textarea id="testes_ocultos" name="testes_ocultos">[{"descricao": "só ímpares", "argumentos": [[1, 3, 5]], "esperado": 0}, {"descricao": "com negativos", "argumentos": [[-2, -3, 4]], "esperado": 2}]</textarea>
+
+  <label for="solucao_referencia">Solução de referência <small>(só para validar os testes; não é guardada)</small></label>
+  <textarea id="solucao_referencia">def somaPares(lista):
+    return sum(n for n in lista if n % 2 == 0)</textarea>
+  <button type="button" onclick="(async (b) => {
+      const v = (id) => document.getElementById(id).value;
+      const out = document.getElementById('validacao_resultado');
+      out.textContent = 'A validar…';
+      try {
+        const testes = JSON.parse(v('testes_publicos')).concat(JSON.parse(v('testes_ocultos')));
+        const r = await fetch('{{ base_url }}/desafio/configuracao/validar', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({linguagem: v('linguagem'), nome_funcao: v('nome_funcao'), solucao: v('solucao_referencia'), testes})
+        });
+        const d = await r.json();
+        out.textContent = d.erro && !d.resultados ? 'Erro: ' + d.erro
+          : (d.erro ? 'Erro: ' + d.erro + '\n' : '') + d.passados + ' de ' + d.total + ' testes passam\n'
+            + d.resultados.map(t => (t.passou ? '✔ ' : '✘ ') + t.descricao + (t.passou ? '' : ' (esperado ' + JSON.stringify(t.esperado) + ', obtido ' + (t.erro || JSON.stringify(t.obtido)) + ')')).join('\n');
+      } catch (e) { out.textContent = 'Erro: ' + e.message; }
+    })(this)">Validar testes com a solução de referência</button>
+  <pre id="validacao_resultado"></pre>
 
   <label for="dicas">Dicas <small>(lista JSON, por ordem)</small></label>
   <textarea id="dicas" name="dicas">["Use o operador % para saber se um número é par.", "Comece com um acumulador a 0 e percorra a lista com um ciclo."]</textarea>

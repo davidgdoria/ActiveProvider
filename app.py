@@ -1,7 +1,10 @@
+import json
 import os
 
 from flask import Flask, Response, jsonify, render_template, request
 
+from avaliador import avaliador_para
+from executores import LinguagemIndisponivel
 from analytics import ANALYTICS_LIST, analytics_de_exemplo, submissoes_de_exemplo
 from configuracao import JSON_PARAMS
 from repositorio import RepositorioInstancias
@@ -45,7 +48,28 @@ def indice():
 @app.get("/desafio/configuracao")
 def configuracao():
     """config_url: configuration page embedded by Inven!RA."""
-    return render_template("configuracao.html")
+    return render_template("configuracao.html", base_url=base_url())
+
+
+@app.post("/desafio/configuracao/validar")
+def validar_testes():
+    """Run the teacher's solution against the configured tests (E3)."""
+    dados = request.get_json(silent=True) or {}
+    try:
+        testes = dados.get("testes", [])
+        if isinstance(testes, str):
+            testes = json.loads(testes)
+        if not isinstance(testes, list) or not all(isinstance(t, dict) for t in testes):
+            raise ValueError("testes deve ser uma lista JSON de objetos")
+        avaliador = avaliador_para(dados.get("linguagem", ""))
+        relatorio = avaliador.validar_testes(
+            dados.get("nome_funcao", ""), dados.get("solucao", ""), testes
+        )
+    except (ValueError, json.JSONDecodeError) as e:
+        return jsonify({"erro": str(e)}), 400
+    except LinguagemIndisponivel as e:
+        return jsonify({"erro": str(e)}), 503
+    return jsonify(relatorio)
 
 
 @app.get("/desafio/json-params")
