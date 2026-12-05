@@ -19,7 +19,7 @@ A validação dos testes na página de configuração usa o Factory Method para 
 - `avaliador.py`: `Avaliador` (Creator) com o factory method `criar_executor()`; `AvaliadorPython` e `AvaliadorJavaScript` (ConcreteCreators); `avaliador_para(linguagem)` escolhe o ConcreteCreator.
 - `executores.py`: `Executor` (Product) e `ExecutorPython`, `ExecutorJavaScript` (ConcreteProducts). Cada executor corre o código num processo filho com limites de CPU, memória e escrita em ficheiros.
 
-No Render (runtime Python) não há Node.js: o `ExecutorJavaScript` lança `LinguagemIndisponivel` e o serviço responde 503.
+As duas linguagens funcionam no Render, que inclui Node.js. Cada executor define o seu limite de memória: 256 MB de memória virtual para Python e 256 MB de heap (`--max-old-space-size`) para Node, que reserva muito mais memória virtual do que usa. Se o servidor não tiver Node.js, o `ExecutorJavaScript` lança `LinguagemIndisponivel` e o serviço responde 503.
 
 O serviço "Provide activity" (`/desafio/<activityID>`) ainda não está implementado nesta fase.
 
