@@ -66,17 +66,21 @@ class LinguagemIndisponivel(Exception):
     """Raised when the runtime for a language is not installed on the server."""
 
 
-def _limitar_recursos() -> None:
-    """Apply CPU, memory and file-size limits to the child process (Linux)."""
-    resource.setrlimit(resource.RLIMIT_CPU, (TEMPO_LIMITE_S, TEMPO_LIMITE_S))
-    resource.setrlimit(resource.RLIMIT_AS, (MEMORIA_LIMITE_BYTES, MEMORIA_LIMITE_BYTES))
-    resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
+def _limitador(memoria_bytes: int | None):
+    """Build a pre-exec hook that applies CPU, memory and file-size limits (Linux)."""
+    def limitar() -> None:
+        resource.setrlimit(resource.RLIMIT_CPU, (TEMPO_LIMITE_S, TEMPO_LIMITE_S))
+        if memoria_bytes is not None:
+            resource.setrlimit(resource.RLIMIT_AS, (memoria_bytes, memoria_bytes))
+        resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
+    return limitar
 
 
 class Executor(ABC):
     """Product: runs a student's function against test cases."""
 
     linguagem: str
+    memoria_limite_bytes: int | None = MEMORIA_LIMITE_BYTES
 
     def executar(self, codigo: str, nome_funcao: str, casos: list[dict]) -> dict:
         """Run the code in an isolated process and return its results or an error."""
@@ -92,7 +96,7 @@ class Executor(ABC):
                     timeout=TEMPO_LIMITE_S,
                     cwd=pasta,
                     env={"PATH": os.environ.get("PATH", "")},
-                    preexec_fn=_limitar_recursos,
+                    preexec_fn=_limitador(self.memoria_limite_bytes),
                 )
             except subprocess.TimeoutExpired:
                 return {"erro": f"Tempo-limite de {TEMPO_LIMITE_S} s excedido"}
@@ -118,9 +122,11 @@ class ExecutorPython(Executor):
 
 class ExecutorJavaScript(Executor):
     linguagem = "javascript"
+    # V8 reserves far more virtual memory than it uses, so the heap is capped by Node instead.
+    memoria_limite_bytes = None
 
     def _comando(self) -> list[str]:
         node = shutil.which("node")
         if node is None:
             raise LinguagemIndisponivel("O servidor não tem Node.js instalado")
-        return [node, "-e", _HARNESS_JAVASCRIPT]
+        return [node, f"--max-old-space-size={MEMORIA_LIMITE_BYTES // (1024 * 1024)}", "-e", _HARNESS_JAVASCRIPT]
