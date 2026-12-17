@@ -77,9 +77,18 @@ def _limitador(memoria_bytes: int | None):
 
 
 class Executor(ABC):
-    """Product: runs a student's function against test cases."""
+    """Product (Factory Method) and Component (Decorator): runs a function against test cases."""
 
     linguagem: str
+
+    @abstractmethod
+    def executar(self, codigo: str, nome_funcao: str, casos: list[dict]) -> dict:
+        """Return {"resultados": [...]} or {"erro": "..."}."""
+
+
+class ExecutorProcesso(Executor):
+    """ConcreteComponent: runs the code in a sandboxed child process."""
+
     memoria_limite_bytes: int | None = MEMORIA_LIMITE_BYTES
 
     def executar(self, codigo: str, nome_funcao: str, casos: list[dict]) -> dict:
@@ -113,14 +122,14 @@ class Executor(ABC):
         """Return the command line that runs this language's test harness."""
 
 
-class ExecutorPython(Executor):
+class ExecutorPython(ExecutorProcesso):
     linguagem = "python"
 
     def _comando(self) -> list[str]:
         return [sys.executable, "-I", "-c", _HARNESS_PYTHON]
 
 
-class ExecutorJavaScript(Executor):
+class ExecutorJavaScript(ExecutorProcesso):
     linguagem = "javascript"
     # V8 reserves far more virtual memory than it uses, so the heap is capped by Node instead.
     memoria_limite_bytes = None

@@ -50,7 +50,8 @@
         });
         const d = await r.json();
         out.textContent = d.erro && !d.resultados ? 'Erro: ' + d.erro
-          : (d.erro ? 'Erro: ' + d.erro + '\n' : '') + d.passados + ' de ' + d.total + ' testes passam\n'
+          : (d.erro ? 'Erro: ' + d.erro + '\n' : '') + d.passados + ' de ' + d.total + ' testes passam'
+            + (d.duracao_ms !== undefined ? ' (' + d.duracao_ms + ' ms' + (d.em_cache ? ', resultado em cache' : '') + ')' : '') + '\n'
             + d.resultados.map(t => (t.passou ? '✔ ' : '✘ ') + t.descricao + (t.passou ? '' : ' (esperado ' + JSON.stringify(t.esperado) + ', obtido ' + (t.erro || JSON.stringify(t.obtido)) + ')')).join('\n');
       } catch (e) { out.textContent = 'Erro: ' + e.message; }
     })(this)">Validar testes com a solução de referência</button>
